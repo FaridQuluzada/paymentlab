@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: paymentlab
+  datasource:
+    url: ${PAYMENTLAB_DB_URL:jdbc:postgresql://localhost:5432/paymentlab}
+    username: ${PAYMENTLAB_DB_USER:paymentlab}
+    password: ${PAYMENTLAB_DB_PASSWORD:paymentlab_local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: ${PAYMENTLAB_FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/seed}
+  jackson:
+    generator:
+      write-bigdecimal-as-plain: true
+  kafka:
+    bootstrap-servers: ${PAYMENTLAB_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        max.block.ms: 5000
+    consumer:
+      group-id: paymentlab-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+server:
+  port: ${PAYMENTLAB_SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,flyway
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+paymentlab:
+  risk:
+    high-value-threshold: ${PAYMENTLAB_RISK_HIGH_VALUE_THRESHOLD:10000.00}
+  provider:
+    decline-codes-by-minor-units:
+      "51": INSUFFICIENT_FUNDS
+      "57": TRANSACTION_NOT_PERMITTED
+  events:
+    topic: paymentlab.payment-events
+    partitions: 3
+
+logging:
+  level:
+    com.paymentlab: INFO
+    org.apache.kafka: WARN

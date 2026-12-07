@@ -1,0 +1,153 @@
+### Health
+GET {{baseUrl}}/actuator/health
+
+### List merchants
+GET {{baseUrl}}/api/merchants
+
+### Get a seeded merchant
+GET {{baseUrl}}/api/merchants/{{electronicsMerchantId}}
+
+### Register a merchant
+POST {{baseUrl}}/api/merchants
+Content-Type: application/json
+
+{
+  "name": "HTTP Client Merchant {{$timestamp}}",
+  "supportedCurrencies": ["AZN", "USD"],
+  "perTransactionLimit": 1500.00,
+  "dailyLimit": 6000.00,
+  "minTransactionAmount": 1.00,
+  "descriptionRequired": false,
+  "partialRefundsAllowed": true,
+  "highValueAllowed": false
+}
+
+> {% client.global.set("merchantId", response.body.id); %}
+
+### Get the registered merchant
+GET {{baseUrl}}/api/merchants/{{merchantId}}
+
+### Deactivate the registered merchant
+PATCH {{baseUrl}}/api/merchants/{{merchantId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### Reactivate the registered merchant
+PATCH {{baseUrl}}/api/merchants/{{merchantId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### Authorize a payment
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "merchantId": "{{electronicsMerchantId}}",
+  "amount": 100.00,
+  "currency": "AZN",
+  "description": "Demo purchase"
+}
+
+> {% client.global.set("paymentId", response.body.id); %}
+
+### Get the payment
+GET {{baseUrl}}/api/payments/{{paymentId}}
+
+### Capture the payment
+POST {{baseUrl}}/api/payments/{{paymentId}}/capture
+
+### Partially refund the payment
+POST {{baseUrl}}/api/payments/{{paymentId}}/refunds
+Content-Type: application/json
+
+{
+  "amount": 30.00,
+  "reason": "Customer returned one item"
+}
+
+### Refund the remaining amount
+POST {{baseUrl}}/api/payments/{{paymentId}}/refunds
+Content-Type: application/json
+
+{
+  "reason": "Order fully returned"
+}
+
+### Refund history
+GET {{baseUrl}}/api/payments/{{paymentId}}/refunds
+
+### Ledger entries of the payment
+GET {{baseUrl}}/api/payments/{{paymentId}}/ledger
+
+### Notifications recorded for the payment
+GET {{baseUrl}}/api/payments/{{paymentId}}/notifications
+
+### Authorize a payment to cancel
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "merchantId": "{{travelMerchantId}}",
+  "amount": 250.00,
+  "currency": "EUR",
+  "description": "Flight booking"
+}
+
+> {% client.global.set("cancelPaymentId", response.body.id); %}
+
+### Cancel the payment before capture
+POST {{baseUrl}}/api/payments/{{cancelPaymentId}}/cancel
+
+### Provider decline (amount ending in .51)
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "merchantId": "{{electronicsMerchantId}}",
+  "amount": 20.51,
+  "currency": "AZN",
+  "description": "Declined purchase"
+}
+
+### Risk rejection: above the per-transaction limit
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "merchantId": "{{coffeeMerchantId}}",
+  "amount": 250.00,
+  "currency": "AZN",
+  "description": "Too large for this merchant"
+}
+
+### Risk rejection: inactive merchant
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "merchantId": "{{inactiveMerchantId}}",
+  "amount": 10.00,
+  "currency": "AZN",
+  "description": "Inactive merchant"
+}
+
+### Validation error
+POST {{baseUrl}}/api/payments
+Content-Type: application/json
+
+{
+  "amount": -1,
+  "currency": "AZ"
+}
+
+### Transaction history of a merchant
+GET {{baseUrl}}/api/payments?merchantId={{electronicsMerchantId}}&page=0&size=10
+
+### Transaction history filtered by status
+GET {{baseUrl}}/api/payments?status=CAPTURED&page=0&size=10
